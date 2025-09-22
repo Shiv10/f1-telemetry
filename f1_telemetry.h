@@ -1,6 +1,8 @@
 #ifndef F1_TELEMETRY_H
 #define F1_TELEMETRY_H
 
+#pragma pack(push, 1) // Tells the compiler to pack structs with a 1-byte alignment
+
 enum class PacketID : uint8_t {
     Motion = 0,
     Session = 1,
@@ -11,7 +13,9 @@ enum class PacketID : uint8_t {
     CarTelemetry = 6,
     CarStatus = 7,
     FinalClassification = 8,
-    LobbyInfo = 9
+    LobbyInfo = 9,
+    CarDamage = 10,
+    SessionHistory = 11
 };
 
 struct PacketHeader {
@@ -25,7 +29,7 @@ struct PacketHeader {
     uint32_t m_frameIdentifier; // identifier for frame
     uint8_t m_playerCarIndex; // index of player car
     uint8_t m_secondaryPlayerCarIndex; // index of secondary player car (255 if no second player)
-}
+};
 
 /* Motion packet */
 
@@ -48,7 +52,7 @@ struct CarMotionData {
     float m_yaw; // Yaw angle in radians
     float m_pitch; // Pitch angle in radians
     float m_roll; // Roll angle in radians
-}
+};
 
 struct PacketMotionData {
     PacketHeader m_header; // Header
@@ -70,14 +74,14 @@ struct PacketMotionData {
     float m_angularAccelerationY; // angular acceleration Y
     float m_angularAccelerationZ; // angular acceleration Z
     float m_frontWheelsAngle; // front wheels angle in radians
-}
+};
 
 /* Session packet */
 
 struct MarshalZone {
     float m_zoneStart; // Fraction (0..1) of way through the lap the marshal zone starts
     int8_t m_zoneFlag; // -1 = invalid/unknown, 0 = none, 1 = green, 2 = blue, 3 = yellow, 4 = red
-}
+};
 
 struct WeatherForecastSample {
     uint8_t m_sessionType; // 0 = unknown, 1 = P1, 2 = P2, 3 = P3, 4 = Short, 5 = Q1, 6 = Q2, 7 = Q3, 8 = Short, 9 = OSQ, 10 = R, 11 = R2, 12 = R3, 13 = Time Trial
@@ -88,7 +92,7 @@ struct WeatherForecastSample {
     int8_t m_airTemperature; // Air temperature in degrees Celsius
     int8_t m_airTemperatureChange; // air temp change, 0 = up, 1 = down, 2 = no change
     uint8_t m_rainPercentage; // Rain percentage
-}
+};
 
 struct PacketSessionData
 {
@@ -296,22 +300,22 @@ struct PacketEventData
 
 struct ParticipantData
 {
-    uint8      m_aiControlled;           // Whether the vehicle is AI (1) or Human (0) controlled
-    uint8      m_driverId;               // Driver id - see appendix, 255 if network human
-    uint8      m_networkId;              // Network id – unique identifier for network players
-    uint8      m_teamId;                 // Team id - see appendix
-    uint8      m_myTeam;                 // My team flag – 1 = My Team, 0 = otherwise
-    uint8      m_raceNumber;             // Race number of the car
-    uint8      m_nationality;            // Nationality of the driver
-    char       m_name[48];               // Name of participant in UTF-8 format – null terminated
+    uint8_t      m_aiControlled;           // Whether the vehicle is AI (1) or Human (0) controlled
+    uint8_t      m_driverId;               // Driver id - see appendix, 255 if network human
+    uint8_t      m_networkId;              // Network id – unique identifier for network players
+    uint8_t      m_teamId;                 // Team id - see appendix
+    uint8_t      m_myTeam;                 // My team flag – 1 = My Team, 0 = otherwise
+    uint8_t      m_raceNumber;             // Race number of the car
+    uint8_t      m_nationality;            // Nationality of the driver
+    char         m_name[48];               // Name of participant in UTF-8 format – null terminated
                                          // Will be truncated with … (U+2026) if too long
-    uint8      m_yourTelemetry;          // The player's UDP setting, 0 = restricted, 1 = public
+    uint8_t      m_yourTelemetry;          // The player's UDP setting, 0 = restricted, 1 = public
 };
 
 struct PacketParticipantsData
 {
     PacketHeader    m_header;            // Header
-    uint8           m_numActiveCars;     // Number of active cars in the data – should match number of cars on HUD
+    uint8_t           m_numActiveCars;     // Number of active cars in the data – should match number of cars on HUD
     ParticipantData m_participants[22];
 };
 
@@ -319,27 +323,27 @@ struct PacketParticipantsData
 
 struct CarSetupData
 {
-    uint8     m_frontWing;                // Front wing aero
-    uint8     m_rearWing;                 // Rear wing aero
-    uint8     m_onThrottle;               // Differential adjustment on throttle (percentage)
-    uint8     m_offThrottle;              // Differential adjustment off throttle (percentage)
+    uint8_t   m_frontWing;                // Front wing aero
+    uint8_t   m_rearWing;                 // Rear wing aero
+    uint8_t   m_onThrottle;               // Differential adjustment on throttle (percentage)
+    uint8_t   m_offThrottle;              // Differential adjustment off throttle (percentage)
     float     m_frontCamber;              // Front camber angle (suspension geometry)
     float     m_rearCamber;               // Rear camber angle (suspension geometry)
     float     m_frontToe;                 // Front toe angle (suspension geometry)
     float     m_rearToe;                  // Rear toe angle (suspension geometry)
-    uint8     m_frontSuspension;          // Front suspension
-    uint8     m_rearSuspension;           // Rear suspension
-    uint8     m_frontAntiRollBar;         // Front anti-roll bar
-    uint8     m_rearAntiRollBar;          // Front anti-roll bar
-    uint8     m_frontSuspensionHeight;    // Front ride height
-    uint8     m_rearSuspensionHeight;     // Rear ride height
-    uint8     m_brakePressure;            // Brake pressure (percentage)
-    uint8     m_brakeBias;                // Brake bias (percentage)
+    uint8_t   m_frontSuspension;          // Front suspension
+    uint8_t   m_rearSuspension;           // Rear suspension
+    uint8_t   m_frontAntiRollBar;         // Front anti-roll bar
+    uint8_t   m_rearAntiRollBar;          // Front anti-roll bar
+    uint8_t   m_frontSuspensionHeight;    // Front ride height
+    uint8_t   m_rearSuspensionHeight;     // Rear ride height
+    uint8_t   m_brakePressure;            // Brake pressure (percentage)
+    uint8_t   m_brakeBias;                // Brake bias (percentage)
     float     m_rearLeftTyrePressure;     // Rear left tyre pressure (PSI)
     float     m_rearRightTyrePressure;    // Rear right tyre pressure (PSI)
     float     m_frontLeftTyrePressure;    // Front left tyre pressure (PSI)
     float     m_frontRightTyrePressure;   // Front right tyre pressure (PSI)
-    uint8     m_ballast;                  // Ballast
+    uint8_t   m_ballast;                  // Ballast
     float     m_fuelLoad;                 // Fuel load
 };
 
@@ -352,74 +356,74 @@ struct PacketCarSetupData
 /* Car Telemetry data */
 struct CarTelemetryData
 {
-    uint16    m_speed;                      // Speed of car in kilometres per hour
+    uint16_t  m_speed;                      // Speed of car in kilometres per hour
     float     m_throttle;                   // Amount of throttle applied (0.0 to 1.0)
     float     m_steer;                      // Steering (-1.0 (full lock left) to 1.0 (full lock right))
     float     m_brake;                      // Amount of brake applied (0.0 to 1.0)
-    uint8     m_clutch;                     // Amount of clutch applied (0 to 100)
-    int8      m_gear;                       // Gear selected (1-8, N=0, R=-1)
-    uint16    m_engineRPM;                  // Engine RPM
-    uint8     m_drs;                        // 0 = off, 1 = on
-    uint8     m_revLightsPercent;           // Rev lights indicator (percentage)
-    uint16    m_revLightsBitValue;          // Rev lights (bit 0 = leftmost LED, bit 14 = rightmost LED)
-    uint16    m_brakesTemperature[4];       // Brakes temperature (celsius)
-    uint8     m_tyresSurfaceTemperature[4]; // Tyres surface temperature (celsius)
-    uint8     m_tyresInnerTemperature[4];   // Tyres inner temperature (celsius)
-    uint16    m_engineTemperature;          // Engine temperature (celsius)
+    uint8_t   m_clutch;                     // Amount of clutch applied (0 to 100)
+    int8_t    m_gear;                       // Gear selected (1-8, N=0, R=-1)
+    uint16_t  m_engineRPM;                  // Engine RPM
+    uint8_t   m_drs;                        // 0 = off, 1 = on
+    uint8_t   m_revLightsPercent;           // Rev lights indicator (percentage)
+    uint16_t  m_revLightsBitValue;          // Rev lights (bit 0 = leftmost LED, bit 14 = rightmost LED)
+    uint16_t  m_brakesTemperature[4];       // Brakes temperature (celsius)
+    uint8_t   m_tyresSurfaceTemperature[4]; // Tyres surface temperature (celsius)
+    uint8_t   m_tyresInnerTemperature[4];   // Tyres inner temperature (celsius)
+    uint16_t  m_engineTemperature;          // Engine temperature (celsius)
     float     m_tyresPressure[4];           // Tyres pressure (PSI)
-    uint8     m_surfaceType[4];             // Driving surface, see appendices
+    uint8_t   m_surfaceType[4];             // Driving surface, see appendices
 };
 
 struct PacketCarTelemetryData
 {
     PacketHeader      m_header;                    // Header
     CarTelemetryData  m_carTelemetryData[22];
-    uint8             m_mfdPanelIndex;             // Index of MFD panel open - 255 = MFD closed
+    uint8_t           m_mfdPanelIndex;             // Index of MFD panel open - 255 = MFD closed
                                                    // Single player, race – 0 = Car setup, 1 = Pits
                                                    // 2 = Damage, 3 =  Engine, 4 = Temperatures
                                                    // May vary depending on game mode
-    uint8             m_mfdPanelIndexSecondaryPlayer; // See above
-    int8              m_suggestedGear;             // Suggested gear for the player (1-8)
+    uint8_t           m_mfdPanelIndexSecondaryPlayer; // See above
+    int8_t            m_suggestedGear;             // Suggested gear for the player (1-8)
                                                    // 0 if no gear suggested
 };
 
 /* Car status data */
 struct CarStatusData
 {
-    uint8       m_tractionControl;          // Traction control - 0 = off, 1 = medium, 2 = full
-    uint8       m_antiLockBrakes;           // 0 (off) - 1 (on)
-    uint8       m_fuelMix;                  // Fuel mix - 0 = lean, 1 = standard, 2 = rich, 3 = max
-    uint8       m_frontBrakeBias;           // Front brake bias (percentage)
-    uint8       m_pitLimiterStatus;         // Pit limiter status - 0 = off, 1 = on
+    uint8_t     m_tractionControl;          // Traction control - 0 = off, 1 = medium, 2 = full
+    uint8_t     m_antiLockBrakes;           // 0 (off) - 1 (on)
+    uint8_t     m_fuelMix;                  // Fuel mix - 0 = lean, 1 = standard, 2 = rich, 3 = max
+    uint8_t     m_frontBrakeBias;           // Front brake bias (percentage)
+    uint8_t     m_pitLimiterStatus;         // Pit limiter status - 0 = off, 1 = on
     float       m_fuelInTank;               // Current fuel mass
     float       m_fuelCapacity;             // Fuel capacity
     float       m_fuelRemainingLaps;        // Fuel remaining in terms of laps (value on MFD)
-    uint16      m_maxRPM;                   // Cars max RPM, point of rev limiter
-    uint16      m_idleRPM;                  // Cars idle RPM
-    uint8       m_maxGears;                 // Maximum number of gears
-    uint8       m_drsAllowed;               // 0 = not allowed, 1 = allowed
-    uint16      m_drsActivationDistance;    // 0 = DRS not available, non-zero - DRS will be available
+    uint16_t    m_maxRPM;                   // Cars max RPM, point of rev limiter
+    uint16_t    m_idleRPM;                  // Cars idle RPM
+    uint8_t     m_maxGears;                 // Maximum number of gears
+    uint8_t     m_drsAllowed;               // 0 = not allowed, 1 = allowed
+    uint16_t    m_drsActivationDistance;    // 0 = DRS not available, non-zero - DRS will be available
                                             // in [X] metres
-    uint8       m_actualTyreCompound;       // F1 Modern - 16 = C5, 17 = C4, 18 = C3, 19 = C2, 20 = C1
+    uint8_t     m_actualTyreCompound;       // F1 Modern - 16 = C5, 17 = C4, 18 = C3, 19 = C2, 20 = C1
                                             // 7 = inter, 8 = wet
                                             // F1 Classic - 9 = dry, 10 = wet
                                             // F2 – 11 = super soft, 12 = soft, 13 = medium, 14 = hard
                                             // 15 = wet
-    uint8       m_visualTyreCompound;       // F1 visual (can be different from actual compound)
+    uint8_t     m_visualTyreCompound;       // F1 visual (can be different from actual compound)
                                             // 16 = soft, 17 = medium, 18 = hard, 7 = inter, 8 = wet
                                             // F1 Classic – same as above
                                             // F2 ‘19, 15 = wet, 19 – super soft, 20 = soft
                                             // 21 = medium , 22 = hard
-    uint8       m_tyresAgeLaps;             // Age in laps of the current set of tyres
-    int8        m_vehicleFiaFlags;          // -1 = invalid/unknown, 0 = none, 1 = green
+    uint8_t     m_tyresAgeLaps;             // Age in laps of the current set of tyres
+    int8_t      m_vehicleFiaFlags;          // -1 = invalid/unknown, 0 = none, 1 = green
                                             // 2 = blue, 3 = yellow, 4 = red
     float       m_ersStoreEnergy;           // ERS energy store in Joules
-    uint8       m_ersDeployMode;            // ERS deployment mode, 0 = none, 1 = medium
+    uint8_t     m_ersDeployMode;            // ERS deployment mode, 0 = none, 1 = medium
                                             // 2 = hotlap, 3 = overtake
     float       m_ersHarvestedThisLapMGUK;  // ERS energy harvested this lap by MGU-K
     float       m_ersHarvestedThisLapMGUH;  // ERS energy harvested this lap by MGU-H
     float       m_ersDeployedThisLap;       // ERS energy deployed this lap
-    uint8       m_networkPaused;            // Whether the car is paused in a network game
+    uint8_t     m_networkPaused;            // Whether the car is paused in a network game
 };
 
 struct PacketCarStatusData
@@ -431,42 +435,42 @@ struct PacketCarStatusData
 /* Final Classification */
 struct FinalClassificationData
 {
-    uint8     m_position;                  // Finishing position
-    uint8     m_numLaps;                   // Number of laps completed
-    uint8     m_gridPosition;              // Grid position of the car
-    uint8     m_points;                    // Number of points scored
-    uint8     m_numPitStops;               // Number of pit stops made
-    uint8     m_resultStatus;              // Result status - 0 = invalid, 1 = inactive, 2 = active
+    uint8_t   m_position;                  // Finishing position
+    uint8_t   m_numLaps;                   // Number of laps completed
+    uint8_t   m_gridPosition;              // Grid position of the car
+    uint8_t   m_points;                    // Number of points scored
+    uint8_t   m_numPitStops;               // Number of pit stops made
+    uint8_t   m_resultStatus;              // Result status - 0 = invalid, 1 = inactive, 2 = active
                                            // 3 = finished, 4 = didnotfinish, 5 = disqualified
                                            // 6 = not classified, 7 = retired
-    uint32    m_bestLapTimeInMS;           // Best lap time of the session in milliseconds
+    uint32_t  m_bestLapTimeInMS;           // Best lap time of the session in milliseconds
     double    m_totalRaceTime;             // Total race time in seconds without penalties
-    uint8     m_penaltiesTime;             // Total penalties accumulated in seconds
-    uint8     m_numPenalties;              // Number of penalties applied to this driver
-    uint8     m_numTyreStints;             // Number of tyres stints up to maximum
-    uint8     m_tyreStintsActual[8];       // Actual tyres used by this driver
-    uint8     m_tyreStintsVisual[8];       // Visual tyres used by this driver
-    uint8     m_tyreStintsEndLaps[8];      // The lap number stints end on
+    uint8_t   m_penaltiesTime;             // Total penalties accumulated in seconds
+    uint8_t   m_numPenalties;              // Number of penalties applied to this driver
+    uint8_t   m_numTyreStints;             // Number of tyres stints up to maximum
+    uint8_t   m_tyreStintsActual[8];       // Actual tyres used by this driver
+    uint8_t   m_tyreStintsVisual[8];       // Visual tyres used by this driver
+    uint8_t   m_tyreStintsEndLaps[8];      // The lap number stints end on
 };
 
 struct PacketFinalClassificationData
 {
     PacketHeader             m_header;              // Header
 
-    uint8                    m_numCars;             // Number of cars in the final classification
+    uint8_t                  m_numCars;             // Number of cars in the final classification
     FinalClassificationData  m_classificationData[22];
 };
 
 /* Lobby info data */
 struct LobbyInfoData
 {
-    uint8     m_aiControlled;              // Whether the vehicle is AI (1) or Human (0) controlled
-    uint8     m_teamId;                    // Team id - see appendix (255 if no team currently selected)
-    uint8     m_nationality;               // Nationality of the driver
+    uint8_t   m_aiControlled;              // Whether the vehicle is AI (1) or Human (0) controlled
+    uint8_t   m_teamId;                    // Team id - see appendix (255 if no team currently selected)
+    uint8_t   m_nationality;               // Nationality of the driver
     char      m_name[48];                  // Name of participant in UTF-8 format – null terminated
                                            // Will be truncated with ... (U+2026) if too long
-    uint8     m_carNumber;                 // Car number of the player
-    uint8     m_readyStatus;               // 0 = not ready, 1 = ready, 2 = spectating
+    uint8_t   m_carNumber;                 // Car number of the player
+    uint8_t   m_readyStatus;               // 0 = not ready, 1 = ready, 2 = spectating
 };
 
 struct PacketLobbyInfoData
@@ -474,7 +478,7 @@ struct PacketLobbyInfoData
     PacketHeader    m_header;              // Header
 
     // Packet specific data
-    uint8           m_numPlayers;          // Number of players in the lobby data
+    uint8_t         m_numPlayers;          // Number of players in the lobby data
     LobbyInfoData   m_lobbyPlayers[22];
 };
 
@@ -482,26 +486,26 @@ struct PacketLobbyInfoData
 struct CarDamageData
 {
     float     m_tyresWear[4];              // Tyre wear (percentage)
-    uint8     m_tyresDamage[4];            // Tyre damage (percentage)
-    uint8     m_brakesDamage[4];           // Brakes damage (percentage)
-    uint8     m_frontLeftWingDamage;       // Front left wing damage (percentage)
-    uint8     m_frontRightWingDamage;      // Front right wing damage (percentage)
-    uint8     m_rearWingDamage;            // Rear wing damage (percentage)
-    uint8     m_floorDamage;               // Floor damage (percentage)
-    uint8     m_diffuserDamage;            // Diffuser damage (percentage)
-    uint8     m_sidepodDamage;             // Sidepod damage (percentage)
-    uint8     m_drsFault;                  // Indicator for DRS fault, 0 = OK, 1 = fault
-    uint8     m_ersFault;                  // Indicator for ERS fault, 0 = OK, 1 = fault
-    uint8     m_gearBoxDamage;             // Gear box damage (percentage)
-    uint8     m_engineDamage;              // Engine damage (percentage)
-    uint8     m_engineMGUHWear;            // Engine wear MGU-H (percentage)
-    uint8     m_engineESWear;              // Engine wear ES (percentage)
-    uint8     m_engineCEWear;              // Engine wear CE (percentage)
-    uint8     m_engineICEWear;             // Engine wear ICE (percentage)
-    uint8     m_engineMGUKWear;            // Engine wear MGU-K (percentage)
-    uint8     m_engineTCWear;              // Engine wear TC (percentage)
-    uint8     m_engineBlown;               // Engine blown, 0 = OK, 1 = fault
-    uint8     m_engineSeized;              // Engine seized, 0 = OK, 1 = fault
+    uint8_t   m_tyresDamage[4];            // Tyre damage (percentage)
+    uint8_t   m_brakesDamage[4];           // Brakes damage (percentage)
+    uint8_t   m_frontLeftWingDamage;       // Front left wing damage (percentage)
+    uint8_t   m_frontRightWingDamage;      // Front right wing damage (percentage)
+    uint8_t   m_rearWingDamage;            // Rear wing damage (percentage)
+    uint8_t   m_floorDamage;               // Floor damage (percentage)
+    uint8_t   m_diffuserDamage;            // Diffuser damage (percentage)
+    uint8_t   m_sidepodDamage;             // Sidepod damage (percentage)
+    uint8_t   m_drsFault;                  // Indicator for DRS fault, 0 = OK, 1 = fault
+    uint8_t   m_ersFault;                  // Indicator for ERS fault, 0 = OK, 1 = fault
+    uint8_t   m_gearBoxDamage;             // Gear box damage (percentage)
+    uint8_t   m_engineDamage;              // Engine damage (percentage)
+    uint8_t   m_engineMGUHWear;            // Engine wear MGU-H (percentage)
+    uint8_t   m_engineESWear;              // Engine wear ES (percentage)
+    uint8_t   m_engineCEWear;              // Engine wear CE (percentage)
+    uint8_t   m_engineICEWear;             // Engine wear ICE (percentage)
+    uint8_t   m_engineMGUKWear;            // Engine wear MGU-K (percentage)
+    uint8_t   m_engineTCWear;              // Engine wear TC (percentage)
+    uint8_t   m_engineBlown;               // Engine blown, 0 = OK, 1 = fault
+    uint8_t   m_engineSeized;              // Engine seized, 0 = OK, 1 = fault
 };
 
 struct PacketCarDamageData
@@ -514,36 +518,38 @@ struct PacketCarDamageData
 /* Session history data */
 struct LapHistoryData
 {
-    uint32    m_lapTimeInMS;               // Lap time in milliseconds
-    uint16    m_sector1TimeInMS;           // Sector 1 time in milliseconds
-    uint16    m_sector2TimeInMS;           // Sector 2 time in milliseconds
-    uint16    m_sector3TimeInMS;           // Sector 3 time in milliseconds
-    uint8     m_lapValidBitFlags;          // 0x01 bit set-lap valid,      0x02 bit set-sector 1 valid
+    uint32_t  m_lapTimeInMS;               // Lap time in milliseconds
+    uint16_t  m_sector1TimeInMS;           // Sector 1 time in milliseconds
+    uint16_t  m_sector2TimeInMS;           // Sector 2 time in milliseconds
+    uint16_t  m_sector3TimeInMS;           // Sector 3 time in milliseconds
+    uint8_t   m_lapValidBitFlags;          // 0x01 bit set-lap valid,      0x02 bit set-sector 1 valid
                                            // 0x04 bit set-sector 2 valid, 0x08 bit set-sector 3 valid
 };
 
 struct TyreStintHistoryData
 {
-    uint8     m_endLap;                    // Lap the tyre usage ends on (255 of current tyre)
-    uint8     m_tyreActualCompound;        // Actual tyres used by this driver
-    uint8     m_tyreVisualCompound;        // Visual tyres used by this driver
+    uint8_t   m_endLap;                    // Lap the tyre usage ends on (255 of current tyre)
+    uint8_t   m_tyreActualCompound;        // Actual tyres used by this driver
+    uint8_t   m_tyreVisualCompound;        // Visual tyres used by this driver
 };
 
 struct PacketSessionHistoryData
 {
     PacketHeader           m_header;               // Header
 
-    uint8                  m_carIdx;               // Index of the car this lap data relates to
-    uint8                  m_numLaps;              // Num laps in the data (including current partial lap)
-    uint8                  m_numTyreStints;        // Number of tyre stints in the data
+    uint8_t                m_carIdx;               // Index of the car this lap data relates to
+    uint8_t                m_numLaps;              // Num laps in the data (including current partial lap)
+    uint8_t                m_numTyreStints;        // Number of tyre stints in the data
 
-    uint8                  m_bestLapTimeLapNum;    // Lap the best lap time was achieved on
-    uint8                  m_bestSector1LapNum;    // Lap the best Sector 1 time was achieved on
-    uint8                  m_bestSector2LapNum;    // Lap the best Sector 2 time was achieved on
-    uint8                  m_bestSector3LapNum;    // Lap the best Sector 3 time was achieved on
+    uint8_t                m_bestLapTimeLapNum;    // Lap the best lap time was achieved on
+    uint8_t                m_bestSector1LapNum;    // Lap the best Sector 1 time was achieved on
+    uint8_t                m_bestSector2LapNum;    // Lap the best Sector 2 time was achieved on
+    uint8_t                m_bestSector3LapNum;    // Lap the best Sector 3 time was achieved on
 
     LapHistoryData         m_lapHistoryData[100];  // 100 laps of data max
     TyreStintHistoryData   m_tyreStintsHistoryData[8];
 };
+
+#pragma pack(pop) // Restores the default alignment
 
 #endif

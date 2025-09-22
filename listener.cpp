@@ -2,7 +2,9 @@
 #include <vector>
 #include <asio.hpp>
 
-const char* LISTENING_IP = "192.168.1.6";
+#include "f1_telemetry.h"
+
+const char* LISTENING_IP = "192.168.1.7";
 const int LISTENING_PORT = 20777;
 
 void listenForPackets() {
@@ -28,8 +30,12 @@ void listenForPackets() {
                 sender_endpoint
             );
 
-            std::cout << "Received " << bytes_received << " bytes from " 
-                      << sender_endpoint.address().to_string() << std::endl;
+            // std::cout << "Received " << bytes_received << " bytes from " 
+            //           << sender_endpoint.address().to_string() << std::endl;
+
+            const PacketHeader* header = reinterpret_cast<const PacketHeader*>(buffer.data());
+
+            std::cout << "Packet ID: " << static_cast<int>(header->m_packetID) << std::endl;
         }
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << std::endl;
