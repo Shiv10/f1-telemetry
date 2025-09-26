@@ -14,7 +14,7 @@
 // -----------------------------
 // Config
 // -----------------------------
-const char* LISTENING_IP = "192.168.1.6";
+const char* LISTENING_IP = "192.168.1.8";
 const int LISTENING_PORT = 20777;
 
 // -----------------------------
@@ -22,6 +22,7 @@ const int LISTENING_PORT = 20777;
 // -----------------------------
 std::vector<std::pair<float, float>> raceLine;  // (X, Z)
 std::mutex raceLineMutex;
+std::atomic<bool> raceStarted = false;
 
 // -----------------------------
 // GUI Widget
@@ -31,6 +32,11 @@ public:
     RaceLineWidget(int X, int Y, int W, int H) : Fl_Box(X, Y, W, H) {}
 
     void draw() override {
+
+        if (!raceStarted) {
+            return;
+        }
+
         Fl_Box::draw();
     
         std::lock_guard<std::mutex> lock(raceLineMutex);
@@ -99,20 +105,60 @@ void listenForPackets() {
             const PacketHeader* header = reinterpret_cast<const PacketHeader*>(buffer.data());
 
             // Motion packet is ID = 0
-            if (static_cast<int>(header->m_packetID) == 0) {
-                const PacketMotionData* motion =
+            int packetId = static_cast<int>(header->m_packetID);
+            switch (packetId) {
+                case 0: {
+                    if (!raceStarted) {
+                        break;
+                    }
+                    const PacketMotionData* motion =
                     reinterpret_cast<const PacketMotionData*>(buffer.data());
 
-                int playerIdx = static_cast<int>(header->m_playerCarIndex);
-                const CarMotionData& car = motion->m_carMotionData[playerIdx];
+                    int playerIdx = static_cast<int>(header->m_playerCarIndex);
+                    const CarMotionData& car = motion->m_carMotionData[playerIdx];
 
-                {
-                    std::lock_guard<std::mutex> lock(raceLineMutex);
-                    raceLine.emplace_back(car.m_worldPositionX, car.m_worldPositionZ);
-                    if (raceLine.size() > 5000) {
-                        raceLine.erase(raceLine.begin());
+                    {
+                        std::lock_guard<std::mutex> lock(raceLineMutex);
+                        raceLine.emplace_back(car.m_worldPositionX, car.m_worldPositionZ);
+                        if (raceLine.size() > 5000) {
+                            raceLine.erase(raceLine.begin());
+                        }
                     }
+                    break;
                 }
+                case 2: {
+                    if (raceStarted) {
+                        break;
+                    }
+                    const PacketLapData* lap = 
+                        reinterpret_cast<const PacketLapData*>(buffer.data());
+                    
+                    int playerIdx = static_cast<int>(header->m_playerCarIndex);
+                    const LapData& car = lap->m_lapData[playerIdx];
+                    int currentLapTimeInMS = static_cast<int>(car.m_currentLapTimeInMS);
+                    
+                    if (!raceStarted && currentLapTimeInMS != 0) {
+                        {
+                            std::lock_guard<std::mutex> lock(raceLineMutex);
+                            raceLine.clear(); // Clear old points
+                        }
+                        raceStarted = true;
+                        std::cout << "[DEBUG] starting lap received → start drawing race line\n";
+                    }
+                    break;
+                }
+                case 3: {
+                    const PacketEventData* event =
+                    reinterpret_cast<const PacketEventData*>(buffer.data());
+
+                    std::string ev(event->m_eventStringCode,
+                        event->m_eventStringCode + 4); // 4-char code
+     
+                    // do something with event data
+                    break;
+                }
+                default:
+                    break;
             }
         }
     } catch (const std::exception& e) {
