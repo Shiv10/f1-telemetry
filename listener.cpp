@@ -14,7 +14,7 @@
 // -----------------------------
 // Config
 // -----------------------------
-const char* LISTENING_IP = "192.168.1.8";
+const char* LISTENING_IP = "192.168.1.5";
 const int LISTENING_PORT = 20777;
 
 // -----------------------------
@@ -48,7 +48,7 @@ public:
         fl_color(FL_RED);
         fl_line_style(FL_SOLID, 2);
     
-        float scale = 0.5f;   // Adjust manually if needed
+        float scale = 0.4f;   // Adjust manually if needed
         float offsetX = w() / 2.0f;
         float offsetY = h() / 2.0f;
     
@@ -74,6 +74,46 @@ public:
     }
     
 };
+
+void drawRaceLine(const std::vector<char>& buffer, const PacketHeader* header) {
+    if (!raceStarted) {
+        return;
+    }
+    const PacketMotionData* motion =
+    reinterpret_cast<const PacketMotionData*>(buffer.data());
+
+    int playerIdx = static_cast<int>(header->m_playerCarIndex);
+    const CarMotionData& car = motion->m_carMotionData[playerIdx];
+
+    {
+        std::lock_guard<std::mutex> lock(raceLineMutex);
+        raceLine.emplace_back(car.m_worldPositionX, car.m_worldPositionZ);
+        if (raceLine.size() > 5000) {
+            raceLine.erase(raceLine.begin());
+        }
+    }
+}
+
+void startRaceIfRequired(const std::vector<char>& buffer, const PacketHeader* header) {
+    if (raceStarted) {
+        return;
+    }
+    const PacketLapData* lap = 
+        reinterpret_cast<const PacketLapData*>(buffer.data());
+    
+    int playerIdx = static_cast<int>(header->m_playerCarIndex);
+    const LapData& car = lap->m_lapData[playerIdx];
+    int currentLapTimeInMS = static_cast<int>(car.m_currentLapTimeInMS);
+    
+    if (!raceStarted && currentLapTimeInMS != 0) {
+        {
+            std::lock_guard<std::mutex> lock(raceLineMutex);
+            raceLine.clear(); // Clear old points
+        }
+        raceStarted = true;
+        std::cout << "[DEBUG] starting lap received → start drawing race line\n";
+    }
+}
 
 // -----------------------------
 // UDP Listener
@@ -108,43 +148,11 @@ void listenForPackets() {
             int packetId = static_cast<int>(header->m_packetID);
             switch (packetId) {
                 case 0: {
-                    if (!raceStarted) {
-                        break;
-                    }
-                    const PacketMotionData* motion =
-                    reinterpret_cast<const PacketMotionData*>(buffer.data());
-
-                    int playerIdx = static_cast<int>(header->m_playerCarIndex);
-                    const CarMotionData& car = motion->m_carMotionData[playerIdx];
-
-                    {
-                        std::lock_guard<std::mutex> lock(raceLineMutex);
-                        raceLine.emplace_back(car.m_worldPositionX, car.m_worldPositionZ);
-                        if (raceLine.size() > 5000) {
-                            raceLine.erase(raceLine.begin());
-                        }
-                    }
+                    drawRaceLine(buffer, header);
                     break;
                 }
                 case 2: {
-                    if (raceStarted) {
-                        break;
-                    }
-                    const PacketLapData* lap = 
-                        reinterpret_cast<const PacketLapData*>(buffer.data());
-                    
-                    int playerIdx = static_cast<int>(header->m_playerCarIndex);
-                    const LapData& car = lap->m_lapData[playerIdx];
-                    int currentLapTimeInMS = static_cast<int>(car.m_currentLapTimeInMS);
-                    
-                    if (!raceStarted && currentLapTimeInMS != 0) {
-                        {
-                            std::lock_guard<std::mutex> lock(raceLineMutex);
-                            raceLine.clear(); // Clear old points
-                        }
-                        raceStarted = true;
-                        std::cout << "[DEBUG] starting lap received → start drawing race line\n";
-                    }
+                    startRaceIfRequired(buffer, header);
                     break;
                 }
                 case 3: {
